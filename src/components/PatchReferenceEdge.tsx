@@ -5,7 +5,6 @@ import { patchSectionStubEnds } from "../patchSectionStubs";
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, type EdgeProps } from "@xyflow/react";
 import { useSchematicStore } from "../store";
 import { LINE_STYLE_DASHARRAY, type ConnectionEdge } from "../types";
-import { includedInPackList } from "../suppliers";
 import { signalCssColor } from "../typeRegistry";
 
 export default function PatchReferenceEdge(props: EdgeProps<ConnectionEdge>) {
@@ -18,7 +17,6 @@ export default function PatchReferenceEdge(props: EdgeProps<ConnectionEdge>) {
   const hidden = useSchematicStore(s => s.hiddenVirtualEdgeIds.has(id));
   const [fallback, labelX, labelY] = getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
   if (hidden) return null;
-  const fixed = !includedInPackList(data?.supplier);
   const path = (jumps && route?.svgPathWithHops) || route?.svgPath || fallback;
   const cableId = showIds && !data?.hideCableId ? data?.cableId : "";
   const length = showLengths ? data?.cableLength : "";
@@ -53,7 +51,6 @@ export default function PatchReferenceEdge(props: EdgeProps<ConnectionEdge>) {
           useSchematicStore.setState({ edgeContextMenu: { edgeId: data.patchReference.edgeId, segmentIndex: data.patchReference.segmentIndex, screenX: event.clientX, screenY: event.clientY, flowX: labelPosition.x, flowY: labelPosition.y, initialEdit: "length" } });
         }}
         style={{ ...cableBadgeStyle(String(style.stroke)), pointerEvents: "auto", cursor: "pointer", transform: `translate(-50%, -50%) translate(${labelPosition.x}px, ${labelPosition.y + 14}px)` }}>{length}</div>}
-      {fixed && <div data-testid="patch-section-installed" style={{ ...cableBadgeStyle(String(style.stroke)), transform: `translate(-50%, -50%) translate(${labelPosition.x}px, ${labelPosition.y + (length ? 28 : 14)}px)` }}>Festinstalliert</div>}
     </EdgeLabelRenderer>}
   </>;
 }
