@@ -90,8 +90,8 @@ export function getLightingReportTableData(rows: LightingReportRow[]): ReportTab
 
 export function createLightingReportLayout(): ReportLayout {
   const layout = createDefaultPackListLayout();
-  layout.headerLayout = { ...layout.headerLayout, cells: layout.headerLayout.cells.map(c => c.content.type === "static" && c.content.text === "Pack List" ? { ...c, content: { type: "static" as const, text: "Virtual Channels / DMX Patch" } } : c) };
-  layout.tables = [{ id: "lighting", label: "Virtual Channels / DMX Patch", columns: LIGHTING_COLUMNS.map(c => ({ ...c, visible: true })), groupBy: null, groupByOptions: [], sortBy: null, sortDir: "asc" }];
+  layout.headerLayout = { ...layout.headerLayout, cells: layout.headerLayout.cells.map(c => c.content.type === "static" && c.content.text === "Pack List" ? { ...c, content: { type: "static" as const, text: "Fix Patch" } } : c) };
+  layout.tables = [{ id: "lighting", label: "Fix Patch", columns: LIGHTING_COLUMNS.map(c => ({ ...c, visible: true })), groupBy: null, groupByOptions: [], sortBy: null, sortDir: "asc" }];
   layout.orientation = "landscape";
   layout.paperSize = "a4";
   return layout;

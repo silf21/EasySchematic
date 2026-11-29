@@ -115,7 +115,7 @@ function ReportsDialog({ initialTab, onClose }: ReportsDialogProps) {
   const handleCsvExport = useCallback(() => {
     const ownedGear = useSchematicStore.getState().ownedGear;
     if (tab === "lighting") {
-      downloadCsv(buildLightingReportCsv(sortReportRows(computeLightingReport(nodes), readReportSort(useSchematicStore.getState().reportLayouts[reportSortKey("lighting")]))), `${schematicName} - Lighting.csv`);
+      downloadCsv(buildLightingReportCsv(sortReportRows(computeLightingReport(nodes), readReportSort(useSchematicStore.getState().reportLayouts[reportSortKey("lighting")]))), `${schematicName} - Fix Patch.csv`);
     } else if (tab === "network") {
       exportNetworkCsv(nodes, edges, schematicName);
     } else if (tab === "devices") {
@@ -163,12 +163,12 @@ function ReportsDialog({ initialTab, onClose }: ReportsDialogProps) {
   const powerDefaultLayout = useMemo(() => createDefaultPowerReportLayout(), []);
 
   const tabLabels: Partial<Record<ReportsTab, string>> = {
-    lighting: "Fix Patch",
     devices: "Devices",
     cableSchedule: "Cable Schedule",
     patchPanel: "Patch Panels",
     packList: "Pack List",
     network: "Network",
+    lighting: "Fix Patch",
     power: "Power",
   };
 
@@ -267,7 +267,7 @@ function ReportsDialog({ initialTab, onClose }: ReportsDialogProps) {
         </div>
       </div>
 
-      {showLightingPreview && <ReportPreviewDialog reportKey="easyschematic-lighting-report-layout" defaultLayout={lightingDefaultLayout} titleBlock={titleBlock} getTableData={() => getLightingReportTableData(computeLightingReport(nodes))} onClose={() => setShowLightingPreview(false)} filename={`${schematicName} - Lighting.pdf`} />}
+      {showLightingPreview && <ReportPreviewDialog reportKey="easyschematic-lighting-report-layout" defaultLayout={lightingDefaultLayout} titleBlock={titleBlock} getTableData={() => getLightingReportTableData(computeLightingReport(nodes))} onClose={() => setShowLightingPreview(false)} filename={`${schematicName} - Fix Patch.pdf`} />}
       {showNetworkPreview && (
         <ReportPreviewDialog
           reportKey={NETWORK_LAYOUT_KEY}
