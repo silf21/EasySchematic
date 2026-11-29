@@ -8,6 +8,15 @@ export default function PackListPage() {
         and cable you need. Open it from the <strong>Reports</strong> menu in the menu bar.
       </p>
 
+      <h2>Pack List Overall</h2>
+      <p>
+        Choose <strong>Reports → Pack List Overall</strong> for procurement totals across every room.
+        Devices, adapters, accessories and racks are combined across rooms; cables are combined by
+        type, signal and length. Different suppliers and unit costs remain separate. Installed material
+        is excluded as in the regular Pack List. The overall tab has matching CSV and PDF exports and
+        its own PDF layout. The regular Pack List remains available for room and route details.
+      </p>
+
       <h2>Column order</h2>
       <p>
         Every report table has a <strong>Column order</strong> control. Drag a column

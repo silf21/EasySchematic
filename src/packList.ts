@@ -174,6 +174,27 @@ export interface PackListData {
   racks: PackListRack[];
 }
 
+/** Procurement totals across all rooms; suppliers and unit costs remain distinct. */
+export function overallPackList(data: PackListData): PackListData {
+  const merge = <T extends { room: string; count: number }>(rows: T[], key: (row: T) => string): T[] => {
+    const totals = new Map<string, T>();
+    for (const row of rows) {
+      const id = key(row), existing = totals.get(id);
+      if (existing) existing.count += row.count;
+      else totals.set(id, { ...row, room: "" });
+    }
+    return [...totals.values()];
+  };
+  return {
+    ...data,
+    devices: mergeDevicesByModel(data.devices),
+    summary: mergeCablesByType(data.summary),
+    adapters: merge(data.adapters, row => JSON.stringify([row.model, row.manufacturer, row.modelNumber, supplierKey(row.supplier), row.unitCost ?? 0])),
+    accessories: merge(data.accessories, row => JSON.stringify([row.model, row.accessoryType, row.integratedWithCable, supplierKey(row.supplier), row.unitCost ?? 0])),
+    racks: merge(data.racks, row => JSON.stringify([row.label, row.rackType, row.heightU, row.unitCost])),
+  };
+}
+
 /** Merge summary rows by (cableType, signalType, cableLength), dropping route (for non-room-grouped views) */
 export function mergeCablesByType(summary: PackListSummaryRow[]): PackListSummaryRow[] {
   const map = new Map<string, PackListSummaryRow>();
@@ -558,10 +579,11 @@ export function buildPackListCsv(
   cableCosts?: Record<string, number>,
   summary?: string,
   generatedDate: string = new Date().toLocaleDateString(),
+  reportTitle = "Pack List",
 ): string {
   const lines: string[] = [];
 
-  lines.push(`Pack List — ${schematicName}`);
+  lines.push(`${reportTitle} — ${schematicName}`);
   lines.push(`Generated ${generatedDate}`);
   if (summary) lines.push(summary);
   lines.push("");
@@ -662,12 +684,13 @@ export function exportPackListCsv(
   schematicName: string,
   cableCosts?: Record<string, number>,
   summary?: string,
+  reportTitle = "Pack List",
 ): void {
-  const blob = new Blob([buildPackListCsv(data, schematicName, cableCosts, summary)], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob([buildPackListCsv(data, schematicName, cableCosts, summary, undefined, reportTitle)], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")} - Pack List.csv`;
+  a.download = `${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")} - ${reportTitle}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }

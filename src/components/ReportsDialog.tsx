@@ -13,6 +13,7 @@ import { computeNetworkReport, computeDhcpServerSummary, computePoeBudget, build
 import { isValidIpv4, isValidSubnetMask, isValidVlan, findDuplicateIps, computeDhcpWarnings, computeSubnetConflicts, type DhcpWarning } from "../networkValidation";
 import {
   computePackList,
+  overallPackList,
   computeDocumentSummary,
   mergeDevicesByModel,
   mergeCablesByType,
@@ -63,7 +64,7 @@ import type { SpreadsheetColumn } from "../spreadsheet/types";
 import FillSeriesDialog from "../spreadsheet/FillSeriesDialog";
 import { deviceTypeDisplay } from "../typeRegistry";
 
-export type ReportsTab = "lighting" | "suppliers" | "network" | "devices" | "packList" | "cableSchedule" | "patchPanel" | "power";
+export type ReportsTab = "lighting" | "suppliers" | "network" | "devices" | "packList" | "packListOverall" | "cableSchedule" | "patchPanel" | "power";
 
 interface ReportsDialogProps {
   initialTab: ReportsTab;
@@ -143,7 +144,8 @@ function ReportsDialog({ initialTab, onClose }: ReportsDialogProps) {
       exportPowerReportCsv({ ...data, devices: sortReportRows(data.devices, readReportSort(layouts[reportSortKey("powerDevices")])), distros: sortReportRows(data.distros, readReportSort(layouts[reportSortKey("powerDistros")])) }, schematicName);
     } else {
       const pages = useSchematicStore.getState().pages;
-      const data = computePackList(nodes, edges, pages);
+      const rawData = computePackList(nodes, edges, pages);
+      const data = tab === "packListOverall" ? overallPackList(rawData) : rawData;
       const cableCosts = useSchematicStore.getState().cableCosts;
       const layouts = useSchematicStore.getState().reportLayouts;
       exportPackListCsv({ ...data,
@@ -152,12 +154,18 @@ function ReportsDialog({ initialTab, onClose }: ReportsDialogProps) {
         adapters: sortReportRows(data.adapters, readReportSort(layouts[reportSortKey("cables")])),
         accessories: sortReportRows(data.accessories, readReportSort(layouts[reportSortKey("accessories")])),
         racks: sortReportRows(data.racks, readReportSort(layouts[reportSortKey("racks")])),
-      }, schematicName, cableCosts, computeDocumentSummary(nodes, edges, pages));
+      }, schematicName, cableCosts, computeDocumentSummary(nodes, edges, pages), tab === "packListOverall" ? "Pack List Overall" : "Pack List");
     }
   }, [tab, nodes, edges, schematicName]);
 
   const lightingDefaultLayout = useMemo(() => createLightingReportLayout(), []);
   const defaultLayout = useMemo(() => createDefaultPackListLayout(), []);
+  const overallDefaultLayout = useMemo(() => {
+    const layout = createDefaultPackListLayout();
+    layout.headerLayout.cells = layout.headerLayout.cells.map(cell => cell.content.type === "static" && cell.content.text === "Pack List" ? { ...cell, content: { type: "static" as const, text: "Pack List Overall" } } : cell);
+    layout.tables = layout.tables.map(table => ({ ...table, groupBy: null, columns: table.columns.map(column => ["room", "route"].includes(column.key) ? { ...column, visible: false } : column) }));
+    return layout;
+  }, []);
   const networkDefaultLayout = useMemo(() => createDefaultNetworkReportLayout(), []);
   const cableScheduleDefaultLayout = useMemo(() => createDefaultCableScheduleLayout(), []);
   const powerDefaultLayout = useMemo(() => createDefaultPowerReportLayout(), []);
@@ -167,6 +175,7 @@ function ReportsDialog({ initialTab, onClose }: ReportsDialogProps) {
     cableSchedule: "Cable Schedule",
     patchPanel: "Patch Panels",
     packList: "Pack List",
+    packListOverall: "Pack List Overall",
     network: "Network",
     lighting: "Fix Patch",
     power: "Power",
@@ -201,7 +210,7 @@ function ReportsDialog({ initialTab, onClose }: ReportsDialogProps) {
                 PDF
               </button>
             )}
-            {tab === "packList" && (
+            {(tab === "packList" || tab === "packListOverall") && (
               <button onClick={() => setShowPreview(true)} className={btnClass}>
                 PDF
               </button>
@@ -259,7 +268,7 @@ function ReportsDialog({ initialTab, onClose }: ReportsDialogProps) {
             {tab === "lighting" && <LightingReport onEdit={nodeId => { useSchematicStore.getState().setEditingNodeId(nodeId); onClose(); }} />}
             {tab === "network" && <NetworkReportTab />}
             {tab === "devices" && <DeviceReportTab />}
-            {tab === "packList" && <PackListTabInline />}
+            {(tab === "packList" || tab === "packListOverall") && <PackListTabInline key={tab} overall={tab === "packListOverall"} />}
             {tab === "cableSchedule" && <CableScheduleTabInline />}
             {tab === "patchPanel" && <PatchPanelScheduleTabInline onViewChange={publishPatchPanelView} />}
             {tab === "power" && <PowerReportTab />}
@@ -283,14 +292,14 @@ function ReportsDialog({ initialTab, onClose }: ReportsDialogProps) {
 
       {showPreview && (
         <ReportPreviewDialog
-          reportKey={PACKLIST_LAYOUT_KEY}
-          defaultLayout={defaultLayout}
+          reportKey={tab === "packListOverall" ? `${PACKLIST_LAYOUT_KEY}-overall` : PACKLIST_LAYOUT_KEY}
+          defaultLayout={tab === "packListOverall" ? overallDefaultLayout : defaultLayout}
           titleBlock={titleBlock}
           getTableData={(layout) =>
-            getPackListTableData(computePackList(nodes, edges, useSchematicStore.getState().pages), layout, useSchematicStore.getState().cableCosts)
+            getPackListTableData(tab === "packListOverall" ? overallPackList(computePackList(nodes, edges, useSchematicStore.getState().pages)) : computePackList(nodes, edges, useSchematicStore.getState().pages), layout, useSchematicStore.getState().cableCosts)
           }
           onClose={() => setShowPreview(false)}
-          filename={`${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")} - Pack List.pdf`}
+          filename={`${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")} - ${tab === "packListOverall" ? "Pack List Overall" : "Pack List"}.pdf`}
         />
       )}
 
@@ -2524,7 +2533,7 @@ function PatchPanelScheduleTabInline({ onViewChange }: { onViewChange: (v: Patch
 
 // ─── Pack List Tab (inline, reusing packList.ts logic) ─────────
 
-function PackListTabInline() {
+function PackListTabInline({ overall = false }: { overall?: boolean }) {
   const nodes = useSchematicStore((s) => s.nodes);
   const edges = useSchematicStore((s) => s.edges);
 
@@ -2539,7 +2548,7 @@ function PackListTabInline() {
   const currency = useSchematicStore((s) => s.currency);
 
   const pages = useSchematicStore((s) => s.pages);
-  const data = useMemo(() => computePackList(nodes, edges, pages), [nodes, edges, pages]);
+  const data = useMemo(() => { const raw = computePackList(nodes, edges, pages); return overall ? overallPackList(raw) : raw; }, [nodes, edges, pages, overall]);
   const deviceRows = useReportSort("devices", useMemo(() => mergeDevicesByModel(data.devices), [data.devices]));
   const groupedDeviceRows = data.devices;
   const accessoryRows = useReportSort("accessories", data.accessories);
@@ -2598,7 +2607,7 @@ function PackListTabInline() {
           </button>
         )}
         <div className="flex-1" />
-        {subTab === "devices" && (
+        {subTab === "devices" && !overall && (
           <label className="flex items-center gap-1.5 text-[10px] text-[var(--color-text-muted)] cursor-pointer select-none">
             <input
               type="checkbox"
@@ -2618,7 +2627,7 @@ function PackListTabInline() {
               className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded px-1.5 py-0.5 text-[10px] text-[var(--color-text)] outline-none cursor-pointer"
             >
               <option value="">None</option>
-              <option value="path">Path</option>
+              {!overall && <option value="path">Path</option>}
               <option value="category">Category</option>
             </select>
           </label>
