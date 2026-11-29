@@ -1,3 +1,4 @@
+import { physicalConnectionStyle } from "../connectionAppearance";
 import { cableBadgeStyle } from "../cableBadgeStyle";
 import { memo, useState, useRef, useEffect } from "react";
 import {
@@ -125,6 +126,9 @@ function OffsetEdgeComponent({
     const edge = s.edges.find((e) => e.id === id);
     return edge?.data?.allowIncompatible === true;
   });
+
+  const physicalStyle = useSchematicStore(s => physicalConnectionStyle(s.edges.find(e => e.id === id)?.data)?.stroke);
+  const physicalDash = useSchematicStore(s => physicalConnectionStyle(s.edges.find(e => e.id === id)?.data)?.strokeDasharray);
 
   // Read direct-attach flag (edge represents physical plug-in, not a cable)
   const directAttach = useSchematicStore((s) => {
@@ -301,7 +305,7 @@ function OffsetEdgeComponent({
     ? {
         ...style,
         ...(directAttach
-          ? { stroke: "#9ca3af", strokeWidth: selected ? 2 : 1 }
+          ? { strokeWidth: selected ? 2 : 1 }
           : { strokeWidth: selected ? 3 : 2 }),
         ...(connectorMismatch && !allowIncompatible
           ? { strokeDasharray: "6 3" }
@@ -311,6 +315,7 @@ function OffsetEdgeComponent({
         // USB-C power undersupply: amber dashed cue (yields to a gradient edge, which is rare here)
         ...(usbcShortfall != null && !hasGradient ? { stroke: "#f59e0b", strokeDasharray: "5 3" } : {}),
         ...(hasGradient ? { stroke: `url(#${gradientId})` } : {}),
+        ...(physicalStyle ? { stroke: physicalStyle, strokeDasharray: physicalDash } : {}),
       }
     : { ...style, strokeWidth: 0, opacity: 0 };
 
@@ -386,7 +391,7 @@ function OffsetEdgeComponent({
   }
 
   // --- Label rendering (#5, #61, #114) ---
-  const signalColor = (style?.stroke as string) ?? "#6b7280";
+  const signalColor = physicalStyle ?? (style?.stroke as string) ?? "#6b7280";
   const labelText = cableId;
   const cableIdGap = edgeCableIdGap ?? globalCableIdGap;
   const cableIdLabelMode = edgeCableIdLabelMode ?? globalCableIdLabelMode;
@@ -517,7 +522,7 @@ function OffsetEdgeComponent({
   }
 
   // Determine which labels to show
-  const showCableId = showCableIdLabels && !hideCableId && labelText && routeStr;
+  const showCableId = !directAttach && showCableIdLabels && !hideCableId && labelText && routeStr;
   const showAnyCustom = !!showCustomLabels && !!routeStr;
 
   // Each custom label slot is visible iff its text is non-empty (#114 rework).

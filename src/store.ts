@@ -1,3 +1,4 @@
+import { physicalConnectionStyle } from "./connectionAppearance";
 import { cloneVirtualChannelsForPorts, remapVirtualChannels, upgradeVirtualChannelsInPlace } from "./virtualChannels";
 import { create } from "zustand";
 import {
@@ -111,11 +112,11 @@ function repairMojibake(obj: unknown): unknown {
   return obj;
 }
 
-/** Resolve the rendered stroke color for a connection. Direct-attach always wins as gray;
- *  otherwise per-connection `color` override beats the signal color (`signalCssColor`). */
+/** Physical status takes precedence over per-connection and signal colors. */
 function resolveEdgeStroke(data: ConnectionData | undefined): string {
   if (!data) return signalCssColor("custom");
-  if (data.directAttach) return "#9ca3af";
+  const physical = physicalConnectionStyle(data);
+  if (physical) return physical.stroke;
   if (data.color) return data.color;
   return signalCssColor(data.signalType ?? "custom");
 }
@@ -6937,7 +6938,7 @@ export const useSchematicStore = create<SchematicState>((set, get) => ({
         for (const k of Object.keys(patch) as (keyof typeof patch)[]) {
           if (patch[k] === undefined) delete (merged as Record<string, unknown>)[k];
         }
-        const strokeAffectingKeys = ["color", "directAttach", "signalType"] as const;
+        const strokeAffectingKeys = ["color", "directAttach", "signalType", "supplier"] as const;
         const strokeAffected = strokeAffectingKeys.some((k) => k in patch);
         if (strokeAffected) {
           const strokeWidth = merged.directAttach ? 1 : 2;
@@ -7370,7 +7371,7 @@ export const useSchematicStore = create<SchematicState>((set, get) => ({
           if (patch[k] === undefined) delete (merged as Record<string, unknown>)[k];
         }
         // If the patch can affect the rendered stroke, recompute it.
-        const strokeAffectingKeys = ["color", "directAttach", "signalType"] as const;
+        const strokeAffectingKeys = ["color", "directAttach", "signalType", "supplier"] as const;
         const strokeAffected = strokeAffectingKeys.some((k) => k in patch);
         if (strokeAffected) {
           const strokeWidth = merged.directAttach ? 1 : 2;

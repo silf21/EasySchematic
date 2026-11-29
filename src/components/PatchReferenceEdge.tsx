@@ -1,3 +1,4 @@
+import { physicalConnectionStyle } from "../connectionAppearance";
 import { cableBadgeStyle } from "../cableBadgeStyle";
 import { patchLabelPosition } from "../patchReferenceLabels";
 import { patchSectionStubEnds } from "../patchSectionStubs";
@@ -22,7 +23,7 @@ export default function PatchReferenceEdge(props: EdgeProps<ConnectionEdge>) {
   const cableId = showIds && !data?.hideCableId ? data?.cableId : "";
   const length = showLengths ? data?.cableLength : "";
   const labelPosition = patchLabelPosition(route?.waypoints, { x: labelX, y: labelY });
-  const style = { ...props.style, stroke: data?.directAttach ? "#9ca3af" : data?.color ?? props.style?.stroke ?? signalCssColor(data?.signalType ?? "custom"), strokeWidth: data?.directAttach ? 1 : selected ? 3 : 2, strokeDasharray: fixed ? "6 4" : LINE_STYLE_DASHARRAY[data?.lineStyle ?? "solid"] };
+  const style = { ...props.style, stroke: data?.color ?? props.style?.stroke ?? signalCssColor(data?.signalType ?? "custom"), strokeWidth: data?.directAttach ? 1 : selected ? 3 : 2, strokeDasharray: LINE_STYLE_DASHARRAY[data?.lineStyle ?? "solid"], ...physicalConnectionStyle(data) };
   if (data?.patchSectionStubbed) {
     const ends = patchSectionStubEnds({ ...props, sourceHandle: props.sourceHandleId, targetHandle: props.targetHandleId } as ConnectionEdge, nodes,
       { x: sourceX, y: sourceY, side: sourcePosition === "left" ? "left" : "right" },

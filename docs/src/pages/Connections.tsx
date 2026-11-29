@@ -21,6 +21,14 @@ export default function ConnectionsPage() {
         <li>Release to complete the connection</li>
       </ol>
 
+      <h2>Physical connection styles</h2>
+      <p>
+        Ordinary cables use the signal color and a solid line by default. Direct attachments use
+        the signal color with a dashed line and have no cable ID or length. Connections supplied
+        as Festinstalliert use a gray dashed line, including direct attachments. These rules apply
+        to both ordinary connections and physical patch sections.
+      </p>
+
       <h2>Connection rules</h2>
       <ul>
         <li>Connections go from <strong>output → input</strong> (left to right)</li>
