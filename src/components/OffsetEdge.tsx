@@ -1,3 +1,4 @@
+import { cableBadgeStyle } from "../cableBadgeStyle";
 import { memo, useState, useRef, useEffect } from "react";
 import {
   BaseEdge,
@@ -435,19 +436,7 @@ function OffsetEdgeComponent({
     return { ...last, dx: 1, dy: 0 };
   };
 
-  const cableIdLabelStyle: React.CSSProperties = {
-    position: "absolute",
-    pointerEvents: "none",
-    fontSize: 9,
-    fontFamily: "Inter, system-ui, sans-serif",
-    fontWeight: 600,
-    color: "#374151",
-    background: "rgba(255,255,255,0.92)",
-    padding: "0 3px",
-    borderRadius: 2,
-    whiteSpace: "nowrap",
-    border: `1px solid ${signalColor}`,
-  };
+  const cableIdLabelStyle = cableBadgeStyle(signalColor);
 
   // Custom labels match the cable-ID badge in size and color (font 9, signal-colored
   // border) so the two read as one consistent set instead of the custom label being

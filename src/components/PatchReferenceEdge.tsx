@@ -1,3 +1,4 @@
+import { cableBadgeStyle } from "../cableBadgeStyle";
 import { patchLabelPosition } from "../patchReferenceLabels";
 import { patchSectionStubEnds } from "../patchSectionStubs";
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, type EdgeProps } from "@xyflow/react";
@@ -20,7 +21,6 @@ export default function PatchReferenceEdge(props: EdgeProps<ConnectionEdge>) {
   const path = (jumps && route?.svgPathWithHops) || route?.svgPath || fallback;
   const cableId = showIds && !data?.hideCableId ? data?.cableId : "";
   const length = showLengths ? data?.cableLength : "";
-  const label = [cableId, length, fixed && (cableId || length) ? "Festinstalliert" : ""].filter(Boolean).join(" · ");
   const labelPosition = patchLabelPosition(route?.waypoints, { x: labelX, y: labelY });
   const style = { ...props.style, stroke: data?.directAttach ? "#9ca3af" : data?.color ?? props.style?.stroke ?? signalCssColor(data?.signalType ?? "custom"), strokeWidth: data?.directAttach ? 1 : selected ? 3 : 2, strokeDasharray: fixed ? "6 4" : LINE_STYLE_DASHARRAY[data?.lineStyle ?? "solid"] };
   if (data?.patchSectionStubbed) {
@@ -43,8 +43,16 @@ export default function PatchReferenceEdge(props: EdgeProps<ConnectionEdge>) {
   }
   return <>
     <BaseEdge id={id} path={path} interactionWidth={props.interactionWidth} style={style} />
-    {!data?.directAttach && label && <EdgeLabelRenderer><div data-testid="patch-section-label" data-edge-id={id} className="text-[10px] bg-[var(--color-surface)] text-[var(--color-text)] px-1 rounded" style={{ position: "absolute", pointerEvents: "none", transform: `translate(-50%, -50%) translate(${labelPosition.x}px, ${labelPosition.y}px)` }}>
-      {label}
-    </div></EdgeLabelRenderer>}
+    {!data?.directAttach && (cableId || length) && <EdgeLabelRenderer>
+      {cableId && <div data-testid="patch-section-label" data-edge-id={id} style={{ ...cableBadgeStyle(String(style.stroke)), transform: `translate(-50%, -50%) translate(${labelPosition.x}px, ${labelPosition.y}px)` }}>{cableId}</div>}
+      {length && <div data-testid="patch-section-length" data-edge-id={id} title="Double-click to set cable length"
+        onDoubleClick={event => {
+          event.stopPropagation();
+          if (!data?.patchReference) return;
+          useSchematicStore.setState({ edgeContextMenu: { edgeId: data.patchReference.edgeId, segmentIndex: data.patchReference.segmentIndex, screenX: event.clientX, screenY: event.clientY, flowX: labelPosition.x, flowY: labelPosition.y, initialEdit: "length" } });
+        }}
+        style={{ ...cableBadgeStyle(String(style.stroke)), pointerEvents: "auto", cursor: "pointer", transform: `translate(-50%, -50%) translate(${labelPosition.x}px, ${labelPosition.y + 14}px)` }}>{length}</div>}
+      {fixed && <div data-testid="patch-section-installed" style={{ ...cableBadgeStyle(String(style.stroke)), transform: `translate(-50%, -50%) translate(${labelPosition.x}px, ${labelPosition.y + (length ? 28 : 14)}px)` }}>Festinstalliert</div>}
+    </EdgeLabelRenderer>}
   </>;
 }

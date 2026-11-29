@@ -36,7 +36,8 @@ test("distributed references route to physical faces, remain independently movab
   })).toBe(true);
   await page.getByRole("button", { name: "View options", exact: true }).click();
   await page.getByLabel("Show cable lengths", { exact: true }).check();
-  await expect(page.getByText(/D001-A · 10m/, { exact: true })).toBeVisible();
+  await expect(page.getByTestId("patch-section-length").first()).toHaveText("10m");
+  await expect(page.getByText("D001-A", { exact: true })).toBeVisible();
   await page.getByLabel("Show cable IDs", { exact: true }).uncheck();
   await expect(page.getByText("10m", { exact: true })).toHaveCount(2);
   await page.getByLabel("Show cable lengths", { exact: true }).uncheck();
@@ -178,4 +179,27 @@ test("compact patched connections let users choose the physical section to edit"
   await page.locator('.react-flow__edge[data-id="dmx1"]').dispatchEvent("contextmenu", { button: 2, clientX: 450, clientY: 280 });
   await page.getByLabel("Physical cable section", { exact: true }).selectOption("1");
   await expect(properties.getByLabel("Section cable length", { exact: true })).toHaveValue("50m");
+});
+
+test("patch lengths match ordinary cable badges and edit their own section", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("easyschematic-skip-landing", "1"));
+  await page.goto("/"); await expect(page.locator(".react-flow")).toBeVisible({ timeout: 30000 });
+  const ordinary = { ...fixture.edges[1], id: "normal", style: { stroke: "var(--color-dmx)" }, data: { signalType: "dmx", cableId: "N001", cableLength: "7m" } };
+  await page.locator('input[type=file][accept=".json"]').first().setInputFiles({ name: "lengths.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ ...fixture, edges: [fixture.edges[0], ordinary] })) });
+  await page.getByRole("button", { name: "View options", exact: true }).click();
+  await page.getByLabel("Show cable lengths", { exact: true }).check();
+  await page.getByRole("button", { name: "Collapse", exact: true }).click();
+  const patchLength = page.getByTestId("patch-section-length").filter({ hasText: "10m" });
+  const normalLength = page.locator('[title="Double-click to set cable length"]').filter({ hasText: "7m" });
+  await expect(patchLength).toBeVisible(); await expect(normalLength).toBeVisible();
+  for (const property of ["font-size", "font-weight", "color", "background-color", "border-top-color", "border-top-width", "padding-left"]) {
+    expect(await patchLength.evaluate((el, key) => getComputedStyle(el).getPropertyValue(key), property)).toBe(await normalLength.evaluate((el, key) => getComputedStyle(el).getPropertyValue(key), property));
+  }
+  await patchLength.dblclick();
+  const input = page.getByTestId("connection-context-menu").locator("input").first();
+  await input.fill("12m"); await page.getByRole("button", { name: "Set", exact: true }).click();
+  await expect(page.getByTestId("patch-section-length").filter({ hasText: "12m" })).toBeVisible();
+  await expect(normalLength).toHaveText("7m");
+  await page.reload();
+  await expect(page.getByTestId("patch-section-length").filter({ hasText: "12m" })).toBeVisible();
 });
