@@ -1,3 +1,5 @@
+import { exportFilename } from "../exportFilename";
+import { overallMaterials, overallMaterialsCsv, overallMaterialsTableData, OVERALL_MATERIAL_COLUMNS } from "../overallMaterials";
 import { useReportSort } from "../useReportSort";
 import { readReportSort, reportSortKey, sortReportRows, reportSortValue } from "../reportSort";
 import { reportColumnId } from "../reportColumnOrder";
@@ -145,7 +147,12 @@ function ReportsDialog({ initialTab, onClose }: ReportsDialogProps) {
     } else {
       const pages = useSchematicStore.getState().pages;
       const rawData = computePackList(nodes, edges, pages);
-      const data = tab === "packListOverall" ? overallPackList(rawData) : rawData;
+      if (tab === "packListOverall") {
+        const rows = sortReportRows(overallMaterials(rawData, useSchematicStore.getState().cableCosts), readReportSort(useSchematicStore.getState().reportLayouts[reportSortKey("overallMaterials")]));
+        downloadCsv(overallMaterialsCsv(rows), `${schematicName} - Pack List Overall.csv`);
+        return;
+      }
+      const data = rawData;
       const cableCosts = useSchematicStore.getState().cableCosts;
       const layouts = useSchematicStore.getState().reportLayouts;
       exportPackListCsv({ ...data,
@@ -154,7 +161,7 @@ function ReportsDialog({ initialTab, onClose }: ReportsDialogProps) {
         adapters: sortReportRows(data.adapters, readReportSort(layouts[reportSortKey("cables")])),
         accessories: sortReportRows(data.accessories, readReportSort(layouts[reportSortKey("accessories")])),
         racks: sortReportRows(data.racks, readReportSort(layouts[reportSortKey("racks")])),
-      }, schematicName, cableCosts, computeDocumentSummary(nodes, edges, pages), tab === "packListOverall" ? "Pack List Overall" : "Pack List");
+      }, schematicName, cableCosts, computeDocumentSummary(nodes, edges, pages));
     }
   }, [tab, nodes, edges, schematicName]);
 
@@ -163,7 +170,7 @@ function ReportsDialog({ initialTab, onClose }: ReportsDialogProps) {
   const overallDefaultLayout = useMemo(() => {
     const layout = createDefaultPackListLayout();
     layout.headerLayout.cells = layout.headerLayout.cells.map(cell => cell.content.type === "static" && cell.content.text === "Pack List" ? { ...cell, content: { type: "static" as const, text: "Pack List Overall" } } : cell);
-    layout.tables = layout.tables.map(table => ({ ...table, groupBy: null, columns: table.columns.map(column => ["room", "route"].includes(column.key) ? { ...column, visible: false } : column) }));
+    layout.tables = [{ id: "overallMaterials", label: "Materials", columns: OVERALL_MATERIAL_COLUMNS, groupBy: null, groupByOptions: [], sortBy: null, sortDir: "asc", wrapText: true }];
     return layout;
   }, []);
   const networkDefaultLayout = useMemo(() => createDefaultNetworkReportLayout(), []);
@@ -268,7 +275,7 @@ function ReportsDialog({ initialTab, onClose }: ReportsDialogProps) {
             {tab === "lighting" && <LightingReport onEdit={nodeId => { useSchematicStore.getState().setEditingNodeId(nodeId); onClose(); }} />}
             {tab === "network" && <NetworkReportTab />}
             {tab === "devices" && <DeviceReportTab />}
-            {(tab === "packList" || tab === "packListOverall") && <PackListTabInline key={tab} overall={tab === "packListOverall"} />}
+            {(tab === "packList" || tab === "packListOverall") && (tab === "packListOverall" ? <OverallMaterialsTab /> : <PackListTabInline key={tab} />)}
             {tab === "cableSchedule" && <CableScheduleTabInline />}
             {tab === "patchPanel" && <PatchPanelScheduleTabInline onViewChange={publishPatchPanelView} />}
             {tab === "power" && <PowerReportTab />}
@@ -292,11 +299,11 @@ function ReportsDialog({ initialTab, onClose }: ReportsDialogProps) {
 
       {showPreview && (
         <ReportPreviewDialog
-          reportKey={tab === "packListOverall" ? `${PACKLIST_LAYOUT_KEY}-overall` : PACKLIST_LAYOUT_KEY}
+          reportKey={tab === "packListOverall" ? `${PACKLIST_LAYOUT_KEY}-overall-materials` : PACKLIST_LAYOUT_KEY}
           defaultLayout={tab === "packListOverall" ? overallDefaultLayout : defaultLayout}
           titleBlock={titleBlock}
           getTableData={(layout) =>
-            getPackListTableData(tab === "packListOverall" ? overallPackList(computePackList(nodes, edges, useSchematicStore.getState().pages)) : computePackList(nodes, edges, useSchematicStore.getState().pages), layout, useSchematicStore.getState().cableCosts)
+            tab === "packListOverall" ? overallMaterialsTableData(overallMaterials(computePackList(nodes, edges, useSchematicStore.getState().pages), useSchematicStore.getState().cableCosts)) : getPackListTableData(computePackList(nodes, edges, useSchematicStore.getState().pages), layout, useSchematicStore.getState().cableCosts)
           }
           onClose={() => setShowPreview(false)}
           filename={`${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")} - ${tab === "packListOverall" ? "Pack List Overall" : "Pack List"}.pdf`}
@@ -2531,6 +2538,24 @@ function PatchPanelScheduleTabInline({ onViewChange }: { onViewChange: (v: Patch
   );
 }
 
+function OverallMaterialsTab() {
+  const nodes = useSchematicStore(s => s.nodes), edges = useSchematicStore(s => s.edges);
+  const pages = useSchematicStore(s => s.pages), costs = useSchematicStore(s => s.cableCosts);
+  const currency = useSchematicStore(s => s.currency);
+  const materials = useMemo(() => overallMaterials(computePackList(nodes, edges, pages), costs), [nodes, edges, pages, costs]);
+  const rows = useReportSort("overallMaterials", materials);
+  return <ReportTable tableId="overallMaterials" className="w-full border-collapse">
+    <thead><ReportRow header>{OVERALL_MATERIAL_COLUMNS.map(column => <th key={column.key} className={thClass}>{column.header}</th>)}</ReportRow></thead>
+    <tbody>{rows.map((row, i) => <ReportRow key={i} className={rowClass(i)}>
+      <td className={tdClass}>{row.count}×</td><td className={tdClass}>{row.material}</td>
+      <td className={tdClass}>{row.manufacturer}</td><td className={tdClass}>{row.modelNumber}</td>
+      <td className={tdClass}>{row.unitCost ? formatCurrency(row.unitCost, currency) : "—"}</td>
+      <td className={tdClass}>{row.extCost ? formatCurrency(row.extCost, currency) : "—"}</td>
+      <td className={tdClass}>{row.supplier}</td>
+    </ReportRow>)}</tbody>
+  </ReportTable>;
+}
+
 // ─── Pack List Tab (inline, reusing packList.ts logic) ─────────
 
 function PackListTabInline({ overall = false }: { overall?: boolean }) {
@@ -3161,7 +3186,7 @@ function downloadCsv(content: string, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = filename.replace(/[^a-zA-Z0-9-_ .]/g, "");
+  a.download = exportFilename(filename.replace(/[^a-zA-Z0-9-_ .]/g, ""));
   a.click();
   URL.revokeObjectURL(url);
 }

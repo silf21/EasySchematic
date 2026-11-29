@@ -1,3 +1,4 @@
+import { exportFilename } from "./exportFilename";
 import { computeCableSchedule } from "./cableSchedule";
 import { includedInPackList, supplierKey } from "./suppliers";
 import type {
@@ -690,7 +691,7 @@ export function exportPackListCsv(
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")} - ${reportTitle}.csv`;
+  a.download = exportFilename(`${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")} - ${reportTitle}.csv`);
   a.click();
   URL.revokeObjectURL(url);
 }

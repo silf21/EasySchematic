@@ -1,3 +1,4 @@
+import { exportFilename } from "./exportFilename";
 import { jsPDF } from "jspdf";
 import type { TitleBlock } from "./types";
 import type { ReportLayout, ReportTableDef } from "./reportLayout";
@@ -451,6 +452,6 @@ export async function renderReportPdf(
     drawGridBlock(doc, layout, titleBlock, "footer", widthMm, p, totalPages);
   }
 
-  doc.save(filename);
+  doc.save(exportFilename(filename));
 }
 

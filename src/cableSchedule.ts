@@ -1,3 +1,4 @@
+import { exportFilename } from "./exportFilename";
 import type {
   SchematicNode,
   ConnectionEdge,
@@ -386,7 +387,7 @@ export function exportCableScheduleCsv(
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")} - Cable Schedule.csv`;
+  a.download = exportFilename(`${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")} - Cable Schedule.csv`);
   a.click();
   URL.revokeObjectURL(url);
 }

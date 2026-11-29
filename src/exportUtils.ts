@@ -1,3 +1,4 @@
+import { exportFilename } from "./exportFilename";
 import { type ReactFlowInstance, getViewportForBounds } from "@xyflow/react";
 import { toBlob, toSvg } from "html-to-image";
 import { freezeSvgColors } from "./freezeSvgColors";
@@ -148,7 +149,7 @@ export async function exportImage(
   // Trigger download
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-  link.download = `schematic.${format}`;
+  link.download = exportFilename(`schematic.${format}`, `Schema.${format}`);
   link.href = url;
   link.click();
   // The click only queues the download; revoke after it has been picked up.

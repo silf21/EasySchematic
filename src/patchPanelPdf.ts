@@ -1,3 +1,4 @@
+import { exportFilename } from "./exportFilename";
 /**
  * Designation-strip PDF export for the Patch Panels view.
  *
@@ -147,5 +148,5 @@ export function exportPatchPanelStripsPdf(
     }
   }
 
-  doc.save(`${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")} - Patch Panel Strips.pdf`);
+  doc.save(exportFilename(`${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")} - Patch Panel Strips.pdf`));
 }

@@ -1,3 +1,4 @@
+import { exportFilename } from "./exportFilename";
 import { patchOriginFields } from "./patchPanelOrigin";
 import { resolvableHops } from "./patchCircuits";
 import type {
@@ -512,7 +513,7 @@ export function exportPatchPanelScheduleCsv(
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")} - Patch Panel Schedule.csv`;
+  a.download = exportFilename(`${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")} - Patch Panel Schedule.csv`);
   a.click();
   URL.revokeObjectURL(url);
 }

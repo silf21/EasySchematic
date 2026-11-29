@@ -1,3 +1,4 @@
+import { exportFilename } from "./exportFilename";
 import { buildPdfVectorScene } from "./pdfVectorScene";
 import { findPortByHandle } from "./portHandles";
 import { resolveStubLabelPartsForMode } from "./stubLabelResolve";
@@ -816,7 +817,7 @@ export async function exportPdf(
 
     // Save the PDF
     updateProgress("Saving PDF...");
-    doc.save(`${fileName}.pdf`);
+    doc.save(exportFilename(`${fileName}.pdf`, "Schema.pdf"));
   } catch (err) {
     // Callers fire-and-forget exportPdf, so an unsurfaced throw is an invisible
     // failure — no download and no explanation.

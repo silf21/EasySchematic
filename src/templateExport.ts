@@ -1,3 +1,4 @@
+import { exportFilename } from "./exportFilename";
 import { upgradeVirtualChannelsInPlace } from "./virtualChannels";
 import type { DeviceTemplate } from "./types";
 import { isEmptyTypeDefs, normalizeTypeDefs, type CustomTypeDefs } from "./customTypes/model";
@@ -22,7 +23,7 @@ export function exportTemplatesToFile(templates: DeviceTemplate[], customTypes?:
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "custom-templates.json";
+  a.download = exportFilename("custom-templates.json");
   a.click();
   URL.revokeObjectURL(url);
 }

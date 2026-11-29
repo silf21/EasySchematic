@@ -2,6 +2,14 @@ export default function ImportExportPage() {
   return (
     <>
       <h1>Files & Exports</h1>
+      <p>
+        Download filenames use <strong>Date_Drawing Title_Exportname</strong> from Show Info when
+        Date or Drawing Title is set, for example <code>20261129_LICHT_Cable Schedule.csv</code>.
+        Dates written as DD.MM.YYYY or YYYY-MM-DD are normalized to YYYYMMDD. Empty fields are omitted,
+        invalid filename characters are replaced, and existing names remain the fallback when both fields
+        are empty. This applies to report, schematic, image, DXF, print-sheet and JSON downloads.
+      </p>
+
 
       <h2>Cloud storage</h2>
       <p>

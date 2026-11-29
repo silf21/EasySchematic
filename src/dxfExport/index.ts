@@ -1,3 +1,4 @@
+import { exportFilename } from "../exportFilename";
 import { isPortConnected } from "../portVisibility";
 import { patchReferenceDisplay } from "../patchReferenceDisplay";
 import { auxRowHeight, resolveAuxiliaryLine } from "../auxiliaryData";
@@ -273,7 +274,7 @@ export function exportDxf(rfInstance: ReactFlowInstance) {
   const blob = new Blob([dxf], { type: "application/dxf" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-  link.download = `${useSchematicStore.getState().schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")}.dxf`;
+  link.download = exportFilename(`${useSchematicStore.getState().schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")}.dxf`, "Schema.dxf");
   link.href = url;
   link.click();
   URL.revokeObjectURL(url);
