@@ -45,6 +45,7 @@ export function computeLightingReport(nodes: SchematicNode[]): LightingReportRow
     const ips = [...new Set(data.ports.map(p => p.networkConfig?.ip?.trim()).filter(Boolean))].join(", ");
     const groupedPorts = new Set(data.virtualChannels?.filter(hasVirtualLightingConfig).flatMap(c => c.portIds) ?? []);
     for (const channel of data.virtualChannels ?? []) {
+      if (!hasVirtualLightingConfig(channel)) continue;
       const range = virtualChannelRange(channel);
       const protocol = virtualChannelProtocol(channel);
       const lighting = hasVirtualLightingConfig(channel);

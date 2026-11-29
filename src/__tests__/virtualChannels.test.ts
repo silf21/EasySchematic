@@ -88,10 +88,7 @@ it("keeps non-lighting protocols generic and does not apply inactive DMX/pixel p
   expect(virtualChannelRange(channel)).toEqual({ footprint: undefined, endUniverse: undefined, endAddress: undefined });
   expect(virtualChannelErrors(channel, ports)).toEqual([]);
   const node: SchematicNode = { id: "n", type: "device", position: { x: 0, y: 0 }, data: { ...data, virtualChannels: [channel] } };
-  const [row] = computeLightingReport([node]);
-  expect(row.protocol).toBe("Ethernet");
-  expect(row.universe).toBe("");
-  expect(row.mode).toBe("VLAN: 20");
+  expect(computeLightingReport([node])).toEqual([]);
 });
 
 it("treats the selected virtual protocol as authoritative over legacy source metadata", () => {
@@ -110,4 +107,17 @@ it("upgrades legacy lighting channels in schematics and JSON templates", async (
   const imported = parseJsonImport(JSON.stringify({ label: "Controller", deviceType: "adapter", manufacturer: "Generic", ports, lightingChannels: [legacy] }));
   expect(imported.templates[0].validation.ok).toBe(true);
   expect(imported.templates[0].template.virtualChannels?.[0]).toMatchObject({ protocol: "artnet", outputSignal: "spi", portIds: legacy.portIds });
+});
+
+
+it("excludes power-only groups from Fix Patch and exports while retaining DMX and Art-Net-to-SPI", () => {
+  const power: VirtualChannel = { id: "power", label: "DC1 Power Group", portIds: ["p0"], protocol: "power", config: {} };
+  const dmxPort: Port = { id: "dmx-in", label: "DMX IN", direction: "input", signalType: "dmx", lightingConfig: { protocol: "dmx", universe: 2, startAddress: 1, footprint: 32 } };
+  const node: SchematicNode = { id: "n", type: "device", position: { x: 0, y: 0 }, data: { ...data, ports: [...ports, dmxPort], virtualChannels: [power, ...channels] } };
+  const rows = computeLightingReport([node]);
+  expect(rows).toHaveLength(3);
+  expect(rows.map(row => row.protocol)).toEqual(["Art-Net", "Art-Net", "DMX"]);
+  expect(buildLightingReportCsv(rows)).not.toContain("DC1 Power Group");
+  expect(getLightingReportTableData(rows)[0].rows).toHaveLength(3);
+  expect(node.data.virtualChannels).toContain(power);
 });
