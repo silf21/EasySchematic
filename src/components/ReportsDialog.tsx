@@ -163,7 +163,7 @@ function ReportsDialog({ initialTab, onClose }: ReportsDialogProps) {
   const powerDefaultLayout = useMemo(() => createDefaultPowerReportLayout(), []);
 
   const tabLabels: Partial<Record<ReportsTab, string>> = {
-    lighting: "Virtual Channels / Lighting",
+    lighting: "Fix Patch",
     devices: "Devices",
     cableSchedule: "Cable Schedule",
     patchPanel: "Patch Panels",

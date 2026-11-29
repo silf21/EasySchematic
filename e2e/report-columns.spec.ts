@@ -117,7 +117,7 @@ test("column controls work across network, lighting, patch, pack and power table
   await check("network");
   await check("dhcpServers");
   await check("poeBudget");
-  await page.getByRole("button", { name: "Virtual Channels / Lighting", exact: true }).click();
+  await page.getByRole("button", { name: "Fix Patch", exact: true }).click();
   await check("lighting");
   await page.getByRole("button", { name: "Patch Panels", exact: true }).click();
   await check("patchPanelSchedule");
