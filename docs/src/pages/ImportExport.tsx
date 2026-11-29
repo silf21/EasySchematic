@@ -2,6 +2,14 @@ export default function ImportExportPage() {
   return (
     <>
       <h1>Files & Exports</h1>
+      <p>
+        Download filenames use <strong>Date_Drawing Title_Exportname</strong> from Show Info when
+        Date or Drawing Title is set, for example <code>20261129_LICHT_Cable Schedule.csv</code>.
+        Dates written as DD.MM.YYYY or YYYY-MM-DD are normalized to YYYYMMDD. Empty fields are omitted,
+        invalid filename characters are replaced, and existing names remain the fallback when both fields
+        are empty. This applies to report, schematic, image, DXF, print-sheet and JSON downloads.
+      </p>
+
 
       <h2>Cloud storage</h2>
       <p>
@@ -187,7 +195,12 @@ export default function ImportExportPage() {
       <h2>PDF</h2>
       <p>
         <strong>Export PDF</strong> generates a multi-page document matching your Print View settings. Each page includes
-        the title block. See <a href="/printing">Printing &amp; Title Block</a> for page setup details.
+        the title block. The schematic uses vector paths and selectable text, preserving the
+        drawn positions, device sizes, visible ports and routing. Embedded pictures remain images.
+        Stub references use Page / Room / Device / Port (including the physical face).
+        The page is omitted for destinations on the same page, and the room for destinations in the same room;
+        click a reference to jump to its destination page. Cable-ID-only tag preferences are retained.
+        See <a href="/printing">Printing &amp; Title Block</a> for page setup details.
       </p>
 
       <p>

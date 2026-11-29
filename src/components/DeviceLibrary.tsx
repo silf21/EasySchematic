@@ -1,3 +1,4 @@
+import { exportFilename } from "../exportFilename";
 import { type DragEvent, type ChangeEvent, useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { getBundledTemplates, fetchTemplates, isLibraryDegraded } from "../templateApi";
 import type { DeviceTemplate, CustomTemplateGroup, OwnedGearFile, OwnedGearItem, SchematicNode, DeviceData } from "../types";
@@ -895,7 +896,7 @@ function OwnedGearTab({ query }: { query: string }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "") || "owned-gear"}.owned-gear.json`;
+    a.download = exportFilename(`${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "") || "owned-gear"}.owned-gear.json`, "Owned Gear.json");
     a.click();
     URL.revokeObjectURL(url);
   }, [ownedGear, schematicName]);

@@ -1,3 +1,5 @@
+import { physicalConnectionStyle } from "../connectionAppearance";
+import { cableBadgeStyle } from "../cableBadgeStyle";
 import { memo, useState, useRef, useEffect } from "react";
 import {
   BaseEdge,
@@ -124,6 +126,9 @@ function OffsetEdgeComponent({
     const edge = s.edges.find((e) => e.id === id);
     return edge?.data?.allowIncompatible === true;
   });
+
+  const physicalStyle = useSchematicStore(s => physicalConnectionStyle(s.edges.find(e => e.id === id)?.data)?.stroke);
+  const physicalDash = useSchematicStore(s => physicalConnectionStyle(s.edges.find(e => e.id === id)?.data)?.strokeDasharray);
 
   // Read direct-attach flag (edge represents physical plug-in, not a cable)
   const directAttach = useSchematicStore((s) => {
@@ -300,7 +305,7 @@ function OffsetEdgeComponent({
     ? {
         ...style,
         ...(directAttach
-          ? { stroke: "#9ca3af", strokeWidth: selected ? 2 : 1 }
+          ? { strokeWidth: selected ? 2 : 1 }
           : { strokeWidth: selected ? 3 : 2 }),
         ...(connectorMismatch && !allowIncompatible
           ? { strokeDasharray: "6 3" }
@@ -310,6 +315,7 @@ function OffsetEdgeComponent({
         // USB-C power undersupply: amber dashed cue (yields to a gradient edge, which is rare here)
         ...(usbcShortfall != null && !hasGradient ? { stroke: "#f59e0b", strokeDasharray: "5 3" } : {}),
         ...(hasGradient ? { stroke: `url(#${gradientId})` } : {}),
+        ...(physicalStyle ? { stroke: physicalStyle, strokeDasharray: physicalDash } : {}),
       }
     : { ...style, strokeWidth: 0, opacity: 0 };
 
@@ -385,7 +391,7 @@ function OffsetEdgeComponent({
   }
 
   // --- Label rendering (#5, #61, #114) ---
-  const signalColor = (style?.stroke as string) ?? "#6b7280";
+  const signalColor = physicalStyle ?? (style?.stroke as string) ?? "#6b7280";
   const labelText = cableId;
   const cableIdGap = edgeCableIdGap ?? globalCableIdGap;
   const cableIdLabelMode = edgeCableIdLabelMode ?? globalCableIdLabelMode;
@@ -435,19 +441,7 @@ function OffsetEdgeComponent({
     return { ...last, dx: 1, dy: 0 };
   };
 
-  const cableIdLabelStyle: React.CSSProperties = {
-    position: "absolute",
-    pointerEvents: "none",
-    fontSize: 9,
-    fontFamily: "Inter, system-ui, sans-serif",
-    fontWeight: 600,
-    color: "#374151",
-    background: "rgba(255,255,255,0.92)",
-    padding: "0 3px",
-    borderRadius: 2,
-    whiteSpace: "nowrap",
-    border: `1px solid ${signalColor}`,
-  };
+  const cableIdLabelStyle = cableBadgeStyle(signalColor);
 
   // Custom labels match the cable-ID badge in size and color (font 9, signal-colored
   // border) so the two read as one consistent set instead of the custom label being
@@ -528,7 +522,7 @@ function OffsetEdgeComponent({
   }
 
   // Determine which labels to show
-  const showCableId = showCableIdLabels && !hideCableId && labelText && routeStr;
+  const showCableId = !directAttach && showCableIdLabels && !hideCableId && labelText && routeStr;
   const showAnyCustom = !!showCustomLabels && !!routeStr;
 
   // Each custom label slot is visible iff its text is non-empty (#114 rework).
@@ -720,8 +714,7 @@ function OffsetEdgeComponent({
   ) : null;
 
   // All labels + reconnect visuals rendered via EdgeLabelRenderer (HTML layer above all SVG edges)
-  const hasPortalContent = customLabels || cableIdLabels || reconnectVisuals || usbcWarningBadge || cableLengthBadge || pathEditHint;
-  const edgeLabelsPortal = hasPortalContent ? (
+  const edgeLabelsPortal = (
     <EdgeLabelRenderer>
       {cableIdLabels}
       {customLabels}
@@ -730,7 +723,7 @@ function OffsetEdgeComponent({
       {reconnectVisuals}
       {pathEditHint}
     </EdgeLabelRenderer>
-  ) : null;
+  );
 
   // Log routing data when debug mode is active
   const prevDebugRef = useRef(false);

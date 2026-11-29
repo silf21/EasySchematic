@@ -1,3 +1,4 @@
+import { exportFilename } from "./exportFilename";
 /**
  * Designation-strip PDF export for the Patch Panels view.
  *
@@ -96,7 +97,7 @@ export function exportPatchPanelStripsPdf(
         if (i > 0) doc.line(x, y, x, y + CELL_H);
 
         const display = resolvePortDisplay(panel.id, port.id, occupancy, nodes, edges, baseIdFor);
-        const portNo = String(start + i + 1).padStart(2, "0");
+        const portNo = port.label || String(start + i + 1).padStart(2, "0");
 
         doc.setFont("helvetica", "normal");
         doc.setFontSize(5);
@@ -147,5 +148,5 @@ export function exportPatchPanelStripsPdf(
     }
   }
 
-  doc.save(`${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")} - Patch Panel Strips.pdf`);
+  doc.save(exportFilename(`${schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")} - Patch Panel Strips.pdf`));
 }

@@ -1,3 +1,4 @@
+import { exportFilename } from "../exportFilename";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
 import { useSchematicStore } from "../store";
@@ -235,7 +236,7 @@ export default function MenuBar() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${data.name.replace(/[^a-zA-Z0-9-_ ]/g, "")}.json`;
+    a.download = exportFilename(`${data.name.replace(/[^a-zA-Z0-9-_ ]/g, "")}.json`, "Schematic.json");
     a.click();
     URL.revokeObjectURL(url);
   }, [exportToJSON]);
@@ -245,7 +246,7 @@ export default function MenuBar() {
     const store = useSchematicStore.getState();
     try {
       const handle = await window.showSaveFilePicker({
-        suggestedName: `${store.schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")}.json`,
+        suggestedName: exportFilename(`${store.schematicName.replace(/[^a-zA-Z0-9-_ ]/g, "")}.json`, "Schematic.json"),
         types: [{ description: "EasySchematic files", accept: { "application/json": [".json"] } }],
       });
       return handle;
@@ -715,6 +716,8 @@ export default function MenuBar() {
       { type: "item", label: "Cable Schedule...", onClick: () => setReportsTab("cableSchedule") },
       { type: "item", label: "Patch Panels...", onClick: () => setReportsTab("patchPanel") },
       { type: "item", label: "Pack List...", onClick: () => setReportsTab("packList") },
+      { type: "item", label: "Pack List Overall...", onClick: () => setReportsTab("packListOverall") },
+      { type: "item", label: "Fix Patch...", onClick: () => setReportsTab("lighting") },
       { type: "item", label: "Network Report...", onClick: () => setReportsTab("network") },
       { type: "item", label: "Power Report...", onClick: () => setReportsTab("power") },
       { type: "separator" },
